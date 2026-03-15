@@ -1,34 +1,28 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import '../App.css'; // เราจะไปเพิ่ม CSS ทีหลัง
 
 function Navbar() {
-  const location = useLocation();
-  
-  // ฟังก์ชันเช็คว่าอยู่หน้าไหน ให้ปุ่มนั้นเด่นขึ้น
-  const isActive = (path) => location.pathname === path ? "nav-item active" : "nav-item";
+  // Get current path for active state
+  const path = window.location.pathname;
+  const isActive = (p) => path === p ? "nav-item active" : "nav-item";
 
   return (
     <nav className="bottom-nav">
-      <Link to="/" className={isActive("/")}>
-        <span>🌤️</span>
+      <a href="/" className={isActive("/")}>
+        <span className="nav-item-icon">🌤️</span>
         <small>Now</small>
-      </Link>
-      
-      <Link to="/hourly" className={isActive("/hourly")}>
-        <span>📈</span>
-        <small>Hour</small>
-      </Link>
-      
-      <Link to="/daily" className={isActive("/daily")}>
-        <span>📅</span>
+      </a>
+      <a href="/hourly" className={isActive("/hourly")}>
+        <span className="nav-item-icon">📈</span>
+        <small>Hourly</small>
+      </a>
+      <a href="/daily" className={isActive("/daily")}>
+        <span className="nav-item-icon">📅</span>
         <small>Daily</small>
-      </Link>
-      
-      <Link to="/settings" className={isActive("/settings")}>
-        <span>⚙️</span>
-        <small>Setting</small>
-      </Link>
+      </a>
+      <a href="/settings" className={isActive("/settings")}>
+        <span className="nav-item-icon">⚙️</span>
+        <small>Settings</small>
+      </a>
     </nav>
   );
 }

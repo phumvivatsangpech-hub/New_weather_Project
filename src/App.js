@@ -1,38 +1,67 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
 import './App.css';
 
 // Import Components
-import Navbar from './components/Navbar';
 import SearchBar from './components/SearchBar';
 import WeatherCard from './components/WeatherCard';
 import ForecastList from './components/ForecastList';
-import ForecastChart from './components/ForecastChart'; // กราฟที่คุณเคยทำ
+import ForecastChart from './components/ForecastChart';
 import Settings from './components/Settings';
+
+// Navbar with router-aware active state
+function Navbar() {
+  const location = useLocation();
+  const isActive = (path) => location.pathname === path ? "nav-item active" : "nav-item";
+
+  return (
+    <nav className="bottom-nav">
+      <Link to="/" className={isActive("/")}>
+        <span className="nav-item-icon">🌤️</span>
+        <small>Now</small>
+      </Link>
+      <Link to="/hourly" className={isActive("/hourly")}>
+        <span className="nav-item-icon">📈</span>
+        <small>Hourly</small>
+      </Link>
+      <Link to="/daily" className={isActive("/daily")}>
+        <span className="nav-item-icon">📅</span>
+        <small>Daily</small>
+      </Link>
+      <Link to="/settings" className={isActive("/settings")}>
+        <span className="nav-item-icon">⚙️</span>
+        <small>Settings</small>
+      </Link>
+    </nav>
+  );
+}
+
+// Empty state for when no city searched yet
+function EmptyState({ onLocation }) {
+  return (
+    <div className="empty-state">
+      <span className="empty-state-icon">🌍</span>
+      <p>Search for a city above<br />or use your current location</p>
+    </div>
+  );
+}
 
 function App() {
   const [city, setCity] = useState("");
   const [weather, setWeather] = useState(null);
   const [forecast, setForecast] = useState(null);
   const [error, setError] = useState("");
-  
-  // State สำหรับหน่วย (metric = C, imperial = F)
   const [unit, setUnit] = useState("metric");
 
-  // ⚠️⚠️ ใส่ API Key ตรงนี้เหมือนเดิมนะครับ ⚠️⚠️
   const API_KEY = "288fd46392cc441a7253ff4e91d73b4c";
 
-  // ฟังก์ชันดึงข้อมูล (อัปเดตให้รองรับการเปลี่ยนหน่วย)
   const fetchAllData = async (lat, lon, cityName) => {
     try {
-      // ถ้าไม่มี city และไม่มี lat/lon ให้จบการทำงาน
       if (!cityName && !lat) return;
 
-      let weatherUrl, forecastUrl;
       const query = cityName ? `q=${cityName}` : `lat=${lat}&lon=${lon}`;
-      
-      weatherUrl = `https://api.openweathermap.org/data/2.5/weather?${query}&appid=${API_KEY}&units=${unit}&lang=th`;
-      forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?${query}&appid=${API_KEY}&units=${unit}&lang=th`;
+      const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?${query}&appid=${API_KEY}&units=${unit}&lang=th`;
+      const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?${query}&appid=${API_KEY}&units=${unit}&lang=th`;
 
       const [weatherRes, forecastRes] = await Promise.all([
         fetch(weatherUrl),
@@ -47,79 +76,102 @@ function App() {
         setForecast(forecastData);
         setError("");
       } else {
-        setError("ไม่พบข้อมูล");
+        setError("City not found. Please try again.");
       }
     } catch (err) {
-      setError("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+      setError("Connection error. Please check your network.");
     }
   };
 
-  // ดึงข้อมูลใหม่ทุกครั้งที่เปลี่ยนหน่วย (unit)
   useEffect(() => {
-    if (weather) { // ถ้ามีข้อมูลเดิมอยู่แล้ว ให้ดึงใหม่ด้วยหน่วยใหม่
-       fetchAllData(null, null, weather.name);
+    if (weather) {
+      fetchAllData(null, null, weather.name);
     }
   }, [unit]);
 
-  const handleSearch = () => { if (city) fetchAllData(null, null, city); };
-  
+  const handleSearch = () => { if (city.trim()) fetchAllData(null, null, city); };
+
   const handleLocation = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition((position) => {
         fetchAllData(position.coords.latitude, position.coords.longitude);
         setCity("");
+      }, () => {
+        setError("Location access denied.");
       });
     }
   };
 
-  const getBackgroundClass = () => {
-    if (!weather) return "app-default";
-    const condition = weather.weather[0].main.toLowerCase();
-    if (condition.includes("rain")) return "app-rain";
-    if (condition.includes("clear")) return "app-clear";
-    if (condition.includes("clouds")) return "app-clouds";
-    return "app-default";
-  };
-
   return (
     <BrowserRouter>
-      <div className={`app-container ${getBackgroundClass()}`}>
-        
-        {/* ส่วนค้นหา (แสดงทุกหน้า ยกเว้นหน้า Setting) */}
+      <div className="app-container">
+
+        {/* Search section */}
         <div className="top-section">
-           <SearchBar 
-             city={city} setCity={setCity} 
-             fetchWeather={handleSearch} fetchWeatherByLocation={handleLocation} 
-           />
-           {error && <p className="error-msg">{error}</p>}
+          <SearchBar
+            city={city} setCity={setCity}
+            fetchWeather={handleSearch}
+            fetchWeatherByLocation={handleLocation}
+          />
+          {error && <p className="error-msg">{error}</p>}
         </div>
 
-        {/* ส่วนเนื้อหาที่จะเปลี่ยนไปตาม Router */}
+        {/* Main content */}
         <div className="content-area">
           <Routes>
-            {/* หน้า 1: Now */}
+
+            {/* Home: Now */}
             <Route path="/" element={
-              weather ? <WeatherCard weather={weather} unit={unit} /> : <div className="welcome-text">กรุณาค้นหาชื่อเมือง...</div>
+              weather
+                ? <WeatherCard weather={weather} unit={unit} />
+                : (
+                  <div className="welcome-text-container">
+                    <h1 className="welcome-title">
+                      Weather that<br />helps you<br />
+                      <span className="welcome-title-gradient">plan ahead</span>
+                      <span className="cursor-gradient"></span>
+                    </h1>
+                    <p className="welcome-subtitle">
+                      Real-time weather data for any city in the world.
+                    </p>
+                    <div className="welcome-actions">
+                      <button
+                        className="action-btn dark"
+                        onClick={() => document.querySelector('.search-input')?.focus()}
+                      >
+                        Search City
+                      </button>
+                      <button className="action-btn light" onClick={handleLocation}>
+                        📍 My Location
+                      </button>
+                    </div>
+                  </div>
+                )
             } />
 
-            {/* หน้า 2: Hourly (ใช้กราฟ) */}
+            {/* Hourly chart */}
             <Route path="/hourly" element={
-              forecast ? <ForecastChart forecast={forecast} /> : <p>กรุณาค้นหาเมืองก่อนครับ</p>
+              forecast
+                ? <ForecastChart forecast={forecast} />
+                : <EmptyState />
             } />
 
-            {/* หน้า 3: Daily (รายการ 5 วัน) */}
+            {/* Daily list */}
             <Route path="/daily" element={
-              forecast ? <ForecastList forecast={forecast} /> : <p>กรุณาค้นหาเมืองก่อนครับ</p>
+              forecast
+                ? <ForecastList forecast={forecast} />
+                : <EmptyState />
             } />
 
-            {/* หน้า 4: Settings */}
+            {/* Settings */}
             <Route path="/settings" element={
               <Settings unit={unit} setUnit={setUnit} />
             } />
+
           </Routes>
         </div>
 
-        {/* เมนูด้านล่าง */}
+        {/* Bottom navigation */}
         <Navbar />
       </div>
     </BrowserRouter>

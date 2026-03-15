@@ -1,34 +1,53 @@
 import React from 'react';
 
-function WeatherCard({ weather, unit }) { // 1. รับ prop 'unit' เข้ามา
+function WeatherCard({ weather, unit }) {
+  const iconUrl = `https://openweathermap.org/img/wn/${weather.weather[0].icon}@4x.png`;
+
+  // Feels-like label
+  const feelsLike = Math.round(weather.main.feels_like);
+  const unitSymbol = unit === 'metric' ? '°C' : '°F';
+  const windUnit = unit === 'metric' ? 'm/s' : 'mph';
+
   return (
     <div className="weather-card">
-      <h2>{weather.name}, {weather.sys.country}</h2>
-      
+      {/* City */}
+      <p className="weather-city">
+        {weather.name}, {weather.sys.country}
+      </p>
+
+      {/* Icon with glow */}
       <div className="weather-icon">
-        <img 
-          src={`https://openweathermap.org/img/wn/${weather.weather[0].icon}@4x.png`} 
-          alt={weather.weather[0].description} 
+        <img
+          src={iconUrl}
+          alt={weather.weather[0].description}
         />
       </div>
 
-      {/* 2. เช็คเงื่อนไข: ถ้าเป็น metric ให้โชว์ °C ถ้าไม่ใช่ (imperial) ให้โชว์ °F */}
+      {/* Temperature */}
       <h1 className="temp">
-        {Math.round(weather.main.temp)}
-        {unit === 'metric' ? '°C' : '°F'}
+        {Math.round(weather.main.temp)}{unitSymbol}
       </h1>
 
+      {/* Description */}
       <p className="description">{weather.weather[0].description}</p>
 
+      {/* Detail cards */}
       <div className="details">
         <div className="detail-item">
-          <span>💧 ความชื้น</span>
+          <span>💧 Humidity</span>
           <span>{weather.main.humidity}%</span>
         </div>
         <div className="detail-item">
-          <span>💨 ลมแรง</span>
-          {/* ปรับหน่วยความเร็วลมด้วยก็ได้ (m/s หรือ mph) */}
-          <span>{weather.wind.speed} {unit === 'metric' ? 'm/s' : 'mph'}</span>
+          <span>💨 Wind</span>
+          <span>{weather.wind.speed} {windUnit}</span>
+        </div>
+        <div className="detail-item">
+          <span>🌡️ Feels Like</span>
+          <span>{feelsLike}{unitSymbol}</span>
+        </div>
+        <div className="detail-item">
+          <span>👁️ Visibility</span>
+          <span>{((weather.visibility || 0) / 1000).toFixed(1)} km</span>
         </div>
       </div>
     </div>
